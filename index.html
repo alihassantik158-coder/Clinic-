@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patient Records</title>
+<style>
+:root{--bg:#f4f7f9;--card:#fff;--tx:#1b1f24;--mu:#6b7280;--bd:#e0e6ea;--red:#c62828;--pri:#0b6e8a}
+@media (prefers-color-scheme:dark){:root{--bg:#10151a;--card:#1a2128;--tx:#eceff3;--mu:#9aa3ad;--bd:#2a343d;--red:#ef7070;--pri:#35a7c7}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif;padding-bottom:90px}
+header{position:sticky;top:0;background:var(--pri);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:8px;z-index:5}
+header h1{font-size:19px;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header button{background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mu{color:var(--mu);font-size:13px}
+.lb{font-size:12px;color:var(--mu);margin-top:8px;text-transform:uppercase;letter-spacing:.4px}
+.big{font-size:28px;font-weight:700}
+input,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font:inherit;margin-bottom:8px}
+textarea{min-height:76px;resize:vertical}
+label.t{font-size:13px;color:var(--mu);display:block;margin:2px 0 3px}
+button.p{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:12px;font-size:16px;font-weight:600;width:100%}
+button.s{background:none;color:var(--mu)}
+.fab{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:616px}
+a.link{color:var(--pri);cursor:pointer}
+.pre{white-space:pre-wrap}
+.sg{padding:10px;border:1px solid var(--bd);border-radius:8px;margin:-2px 0 6px;background:var(--card)}
+.chip{display:inline-block;background:rgba(11,110,138,.13);color:var(--pri);padding:3px 10px;border-radius:14px;font-size:14px;margin:2px 4px 4px 0}
+.bubble{border-radius:28px;color:#fff;font-size:26px;font-weight:700;text-align:center;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin-bottom:20px;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}
+.bubble span{font-size:46px}
+.sg.add{color:var(--pri);font-weight:600}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd)}
+.x{background:none;border:0;color:var(--mu);font-size:18px}
+.rx{padding:0;overflow:hidden}
+.rxh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:2px solid var(--pri);background:rgba(11,110,138,.08)}
+.rxb{display:flex;min-height:90px}
+.rxl{flex:0 0 38%;padding:12px 10px 12px 14px;border-right:1px solid var(--bd)}
+.rxr{flex:1;padding:12px 14px}
+.rxd{font-weight:700;font-size:17px;color:var(--pri);padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--bd)}
+.rxs{font-size:15px;padding:2px 0}
+.rxsym{font-size:26px;font-weight:700;color:var(--pri);line-height:1;margin-bottom:6px}
+.rxm{padding:5px 0;font-size:16px}
+.rxn{padding:8px 14px;border-top:1px dashed var(--bd)}
+.rxf{padding:4px 14px 10px;text-align:right}
+select.ct{border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);padding:6px;font:inherit;font-size:14px;max-width:110px}
+</style>
+</head>
+<body>
+<header><button id="back" style="display:none">←</button><h1 id="ttl">Patient Records</h1><button id="lk">🔒</button><button id="bk">Backup</button></header>
+<main id="app"></main>
+<input type="file" id="imp" accept=".json" style="display:none">
+<script>
+let D={p:[]},cur=null,fm=null,ep=null,ev=null,lv=false,mx=[],sx=[],mode=null,pscr=null,pid=null,po=null;
+const K='rx_records_v1';
+try{D=JSON.parse(localStorage.getItem(K))||D}catch(e){}
+if(!Array.isArray(D.p))D.p=[];if(!Array.isArray(D.dl))D.dl=[];if(!Array.isArray(D.ml))D.ml=[];if(!Array.isArray(D.sl))D.sl=[];if(!Array.isArray(D.po))D.po=[];if(!D.mc||typeof D.mc!=='object')D.mc={};
+function seed(){if(D.sd)return;const S={dl:['Fever','Throat Infection','Skin Allergy','Pimples','Diarrhoea','Vomiting'],sl:['Dizziness','Headache','Muscle Pain'],ml:['Panadol Tab','Panadol Syp','Calamox Syp','Calamox DS Syp','Novidat 125','Novidat 500']};
+  for(const k in S){S[k].forEach(n=>{if(!D[k].some(x=>x.toLowerCase()===n.toLowerCase()))D[k].push(n)});D[k].sort((a,b)=>a.localeCompare(b))}
+  D.sd=1;save()}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){alert('Save nahi ho saka')}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>new Date().toISOString().slice(0,10);
+const MT={Tablet:'Tab',Syrup:'Syp',Capsule:'Cap',Cream:'Cream',Sachet:'Sachet'};
+const MTW={tab:'Tab',tabs:'Tab',tablet:'Tab',syp:'Syp',syrup:'Syp',cap:'Cap',caps:'Cap',capsule:'Cap',cream:'Cream',sachet:'Sachet'};
+function medFmt(n){n=String(n||'').trim();if(/^(tab|syp|cap|cream|sachet)\b/i.test(n))return n;
+  const m=n.match(/^(.*\S)\s+(tab|tabs|tablet|syp|syrup|cap|caps|capsule|cream|sachet)\.?$/i);if(m)return MTW[m[2].toLowerCase()]+' '+m[1];
+  const c=D.mc[n];return c&&MT[c]?MT[c]+' '+n:n}
+function catPick(k){const box=$(k==='rx'?'#msug':'#psg');if(!box)return;
+  box.innerHTML='<div class="mu" style="margin:4px 2px 6px">Ye kya cheez hai? Select karein</div>'+Object.keys(MT).map(c=>`<div class="sg" onmousedown="event.preventDefault()" onpointerdown="event.preventDefault()" onclick="catSet('${k}','${c}')">${c}</div>`).join('')}
+function catSet(k,c){const inp=$(k==='rx'?'#mq':'#pi'),n=inp.value.trim();if(!n)return;
+  if(!D.ml.some(x=>x.toLowerCase()===n.toLowerCase())){D.ml.push(n);D.ml.sort((a,b)=>a.localeCompare(b))}
+  D.mc[n]=c;save();
+  if(k==='rx')addMed(n);else{$('#psg').innerHTML='';const q=$('#pq');q.focus();q.select();setTimeout(()=>{q.focus();q.select()},60)}}
+function addMed(n){const f=medFmt(n);if(f&&!mx.some(x=>x.toLowerCase()===f.toLowerCase()))mx.push(f);
+  $('#mq').value='';$('#msug').innerHTML='';drawM();focusId('mq')}
+
+function ptForm(p){return `<div class="card"><input id="pn" enterkeyhint="next" onkeydown="kd(event,'pa')" placeholder="Patient ka naam" value="${esc(p&&p.n)}"><input id="pa" enterkeyhint="next" onkeydown="kd(event,'pp')" placeholder="Age (jaise 35 ya 6 months)" value="${esc(p&&p.a)}"><input id="pp" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();savePt()}" placeholder="Phone (optional)" inputmode="tel" value="${esc(p&&p.ph)}"><button class="p" onclick="savePt()">Save</button></div>`}
+function mHtml(){return mx.map((l,i)=>`<div class="mrow"><span>💊 ${esc(l)}</span><button class="x" onclick="mx.splice(${i},1);drawM()">✕</button></div>`).join('')}
+function drawM(){$('#mlist').innerHTML=mHtml()}
+function vForm(v){return `<div class="card"><label class="t">Date</label><input id="vd" type="date" onkeydown="kd(event,'vz')" value="${esc(v?v.d:today())}"><label class="t">Disease / Diagnosis</label><input id="vz" enterkeyhint="next" onkeydown="kdz(event)" placeholder="Search karein ya naya likhein" autocomplete="off" oninput="sug('d')" onfocus="sug('d')" value="${esc(v&&v.dz)}"><div id="dsug"></div><label class="t">Symptoms</label><div id="slist">${sHtml()}</div><input id="sq" enterkeyhint="next" onkeydown="kds(event)" placeholder="Symptom search karein ya naya likhein" autocomplete="off" oninput="sug('s')" onfocus="sug('s')"><div id="ssug"></div><label class="t">Medicines</label><div id="mlist">${mHtml()}</div><input id="mq" enterkeyhint="next" onkeydown="kdm(event)" placeholder="Medicine search karein ya naya likhein" autocomplete="off" oninput="sug('m')" onfocus="sug('m')" style="margin-top:8px"><div id="msug"></div><button class="p s" style="border:1px solid var(--bd);margin-bottom:8px" onclick="addM()">+ Medicine add karein</button><label class="t">Notes (optional)</label><textarea id="vn" placeholder="Parhez, follow-up, wagera">${esc(v&&v.nt)}</textarea><button class="p" onclick="saveV()">Save</button><button class="p s" onclick="fm=null;ev=null;render()">Cancel</button></div>`}
+function cfg(t){return t==='d'?{i:'#vz',b:'#dsug',L:D.dl}:t==='m'?{i:'#mq',b:'#msug',L:D.ml}:{i:'#sq',b:'#ssug',L:D.sl}}
+function sug(t){const c=cfg(t),inp=$(c.i),box=$(c.b),L=c.L,q=inp.value.trim().toLowerCase();
+  let h=L.map((x,i)=>({x,i})).filter(o=>(!q||o.x.toLowerCase().includes(q))&&!(t==='s'&&sx.includes(o.x))).slice(0,6).map(o=>`<div class="sg" onmousedown="event.preventDefault()" onpointerdown="event.preventDefault()" onclick="pickS('${t}',${o.i})">${esc(o.x)}</div>`).join('');
+  if(q&&!L.some(x=>x.toLowerCase()===q))h+=`<div class="sg add" onmousedown="event.preventDefault()" onpointerdown="event.preventDefault()" onclick="newS('${t}')">➕ "${esc(inp.value.trim())}" ${t==='s'?'add karein (list mein bhi save hoga)':'list mein save karein'}</div>`;
+  box.innerHTML=h}
+function pickS(t,i){const c=cfg(t);if(t==='s'){addSx(c.L[i]);focusId('sq')}else if(t==='m'){addMed(c.L[i])}else{$(c.i).value=c.L[i];$(c.b).innerHTML='';focusId('sq')}}
+function newS(t){const c=cfg(t),L=c.L;if(t==='m')return catPick('rx');let v=$(c.i).value.trim();if(t==='s')v=v.replace(/,/g,' ');if(v&&!L.some(x=>x.toLowerCase()===v.toLowerCase())){L.push(v);L.sort((a,b)=>a.localeCompare(b));save()}if(t==='s')addSx(v);focusId(t==='s'?'sq':'sq');if(t!=='s')$(c.b).innerHTML=''}
+function addSx(n){n=(n||'').trim().replace(/,/g,' ');if(n&&!sx.some(x=>x.toLowerCase()===n.toLowerCase()))sx.push(n);const i=$('#sq');if(i)i.value='';const b=$('#ssug');if(b)b.innerHTML='';drawS()}
+function sHtml(){return sx.map((l,i)=>`<span class="chip">${esc(l)} <a class="link" onclick="sx.splice(${i},1);drawS()">✕</a></span>`).join('')}
+function drawS(){const e=$('#slist');if(e)e.innerHTML=sHtml()}
+function focusId(id){const e=$('#'+id);if(!e)return;e.focus();setTimeout(()=>{if(document.activeElement!==e)e.focus()},60)}
+function kd(e,id){if(e.key!=='Enter')return;e.preventDefault();focusId(id)}
+function firstSug(box){return $(box+' .sg:not(.add)')}
+function kdz(e){if(e.key!=='Enter')return;e.preventDefault();const f=firstSug('#dsug');if(f&&$('#vz').value.trim())f.click();$('#dsug').innerHTML='';focusId('sq')}
+function kds(e){if(e.key!=='Enter')return;e.preventDefault();if(!$('#sq').value.trim()){$('#ssug').innerHTML='';return focusId('mq')}const f=firstSug('#ssug');if(f)f.click();else newS('s');focusId('sq')}
+function kdm(e){if(e.key!=='Enter')return;e.preventDefault();if($('#mq').value.trim()){const f=firstSug('#msug');if(f)f.click();else addM()}else focusId('vn')}
+function addM(quiet){const n=$('#mq').value.trim();if(!n){if(!quiet)focusId('mq');return true}const ex=D.ml.find(x=>x.toLowerCase()===n.toLowerCase());if(ex){addMed(ex);return true}catPick('rx');return false}
+function openV(id){fm='v';ev=id||null;const p=D.p.find(x=>x.id===cur);mx=id?(p.v.find(x=>x.id===id).md||'').split('\n').map(x=>x.trim()).filter(Boolean):[];const v0=id?p.v.find(x=>x.id===id):null;sx=v0&&v0.sy?v0.sy.split(/\s*[,\n]\s*/).filter(Boolean):[];render()}
+function addBulk(t){const ta=$('#b'+t),L=t==='d'?D.dl:t==='m'?D.ml:D.sl;ta.value.split(t==='s'?/[\n,]/:'\n').map(x=>x.trim()).filter(Boolean).forEach(x=>{if(!L.some(y=>y.toLowerCase()===x.toLowerCase()))L.push(x)});L.sort((a,b)=>a.localeCompare(b));save();render()}
+function delName(t,i){const L=t==='d'?D.dl:t==='m'?D.ml:D.sl;if(!confirm('"'+L[i]+'" list se hata dein? (purane records par asar nahi hoga)'))return;L.splice(i,1);save();render()}
+
+function homeHtml(){return `<div style="height:14px"></div><div class="bubble" style="background:var(--pri)" onclick="mode='rx';cur=null;fm=null;render()"><span>🩺</span>Prescription Record</div><div class="bubble" style="background:#d9730d" onclick="mode='pu';pscr=null;render()"><span>🛒</span>Purchase</div>`}
+function psug(){const inp=$('#pi'),box=$('#psg'),q=inp.value.trim().toLowerCase();
+  let h=D.ml.map((x,i)=>({x,i})).filter(o=>!q||o.x.toLowerCase().includes(q)).slice(0,6).map(o=>`<div class="sg row" onmousedown="event.preventDefault()" onpointerdown="event.preventDefault()" onclick="ppick(${o.i})"><span>${esc(o.x)}</span><span class="x" onclick="event.stopPropagation();pdel(${o.i})">✕</span></div>`).join('');
+  if(q&&!D.ml.some(x=>x.toLowerCase()===q))h+=`<div class="sg add" onmousedown="event.preventDefault()" onpointerdown="event.preventDefault()" onclick="pnew()">➕ "${esc(inp.value.trim())}" list mein save karein</div>`;
+  box.innerHTML=h}
+function ppick(i){$('#pi').value=D.ml[i];$('#psg').innerHTML='';const q=$('#pq');q.focus();q.select();setTimeout(()=>{q.focus();q.select()},60)}
+function pnew(){const v=$('#pi').value.trim();if(v&&!D.ml.some(x=>x.toLowerCase()===v.toLowerCase())){catPick('pu');return}$('#psg').innerHTML='';const q=$('#pq');q.focus();q.select()}
+function pdel(i){if(!confirm('"'+D.ml[i]+'" list se hata dein? (Prescription wali medicine list se bhi hat jayega)'))return;D.ml.splice(i,1);save();psug()}
+function drawPo(){$('#pitems').innerHTML=po.items.map((x,i)=>`<div class="mrow"><div><b>${esc(x.n)}</b> × ${esc(x.q)}${x.d?`<div class="mu">${esc(x.d)}</div>`:''}</div><button class="x" onclick="po.items.splice(${i},1);drawPo()">✕</button></div>`).join('')||'<p class="mu" style="margin:6px 0">Abhi koi item nahi</p>'}
+function pAdd(){const n=$('#pi').value.trim();if(!n){$('#pi').focus();return}
+  po.items.push({n,q:$('#pq').value.trim()||'1',d:$('#pd').value.trim()});
+  $('#pi').value='';$('#pq').value='1';$('#pd').value='';$('#psg').innerHTML='';drawPo();$('#pi').focus()}
+function pSave(){if($('#pi').value.trim())pAdd();if(!po.items.length)return alert('Kam az kam ek item add karein');
+  const o={id:po.id||uid(),d:$('#pdate').value||today(),nt:$('#pnote').value.trim(),items:po.items};
+  const i=D.po.findIndex(x=>x.id===o.id);if(i<0)D.po.unshift(o);else D.po[i]=o;
+  save();autoBk();pscr=null;po=null;render()}
+function pNew(){po={d:today(),nt:'',items:[]};pscr='new';render()}
+function pEdit(){const o=D.po.find(x=>x.id===pid);po=JSON.parse(JSON.stringify(o));pscr='new';render()}
+function pDel(){if(!confirm('Ye order delete karein?'))return;autoBk();D.po=D.po.filter(x=>x.id!==pid);save();pscr=null;pid=null;render()}
+function toast(t){const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;bottom:90px;background:#222;color:#fff;padding:12px;border-radius:10px;z-index:300;font-size:15px;text-align:center';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),9000)}
+function rrect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function wrapT(x,t,w){const out=[];let c='';for(const word of String(t).split(/\s+/)){const u=c?c+' '+word:word;if(x.measureText(u).width>w&&c){out.push(c);c=word}else c=u}if(c)out.push(c);return out}
+function drawOrder(o){
+  const W=900,X0=70,X1=830,NW=450,m=document.createElement('canvas').getContext('2d');
+  const C={bg:'#e8eef0',card:'#ffffff',head:'#0f766e',alt:'#f0f9f8',line:'#d5e3e1',tx:'#111827',mu:'#4b5563',pill:'#ccfbf1',pillTx:'#0f766e',colBg:'#e6f4f2',colTx:'#115e59',warnBg:'#fef3c7',warnBd:'#f59e0b',warnTx:'#78350f'};
+  const rows=o.items.map(it=>{m.font='bold 38px sans-serif';const nl=wrapT(m,it.n,NW).slice(0,2);m.font='28px sans-serif';const dl=it.d?wrapT(m,it.d,NW).slice(0,2):[];return{it,nl,dl,h:24+nl.length*46+dl.length*36+(dl.length?6:0)+22}});
+  m.font='30px sans-serif';const nt=o.nt?wrapT(m,o.nt,X1-X0).slice(0,2):[];
+  const noteH=nt.length?nt.length*40+30:20;
+  const MH=130;
+  const H=180+noteH+60+rows.reduce((a,r)=>a+r.h,0)+MH+60;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  x.fillStyle=C.bg;x.fillRect(0,0,W,H);rrect(x,30,30,W-60,H-60,30);x.fillStyle=C.card;x.fill();
+  x.save();rrect(x,30,30,W-60,H-60,30);x.clip();x.fillStyle=C.head;x.fillRect(30,30,W-60,150);x.restore();
+  x.fillStyle='#fff';x.textAlign='left';x.font='bold 48px sans-serif';x.fillText('Purchase Order',X0,120);
+  x.textAlign='right';x.font='bold 34px sans-serif';x.fillText(o.d,X1,118);
+  let y=180;
+  if(nt.length){x.textAlign='left';x.fillStyle=C.mu;x.font='30px sans-serif';nt.forEach((l,i)=>x.fillText(l,X0,y+40+i*40));y+=noteH}else y+=20;
+  x.fillStyle=C.colBg;x.fillRect(30,y,W-60,60);
+  x.fillStyle=C.colTx;x.font='bold 26px sans-serif';x.textAlign='left';x.fillText('ITEM',X0,y+40);x.textAlign='right';x.fillText('QTY',X1,y+40);y+=60;
+  rows.forEach((r,i)=>{if(i%2){x.fillStyle=C.alt;x.fillRect(30,y,W-60,r.h)}
+    x.fillStyle=C.line;x.fillRect(30,y+r.h-2,W-60,2);
+    const b=y+56;x.textAlign='left';x.fillStyle=C.mu;x.font='bold 32px sans-serif';x.fillText((i+1)+'.',X0,b);
+    x.fillStyle=C.tx;x.font='bold 38px sans-serif';r.nl.forEach((l,k)=>x.fillText(l,X0+56,b+k*46));
+    x.fillStyle=C.mu;x.font='28px sans-serif';r.dl.forEach((l,k)=>x.fillText(l,X0+56,y+24+r.nl.length*46+28+k*36));
+    x.font='bold 36px sans-serif';const qw=Math.min(240,Math.max(90,x.measureText(String(r.it.q)).width+44)),ph=64,py=y+r.h/2-ph/2;
+    rrect(x,X1-qw,py,qw,ph,32);x.fillStyle=C.pill;x.fill();
+    x.textAlign='center';x.fillStyle=C.pillTx;x.fillText(String(r.it.q),X1-qw/2,py+44,qw-24);y+=r.h});
+  y+=22;rrect(x,X0-20,y,X1-X0+40,MH-44,20);x.fillStyle=C.warnBg;x.fill();x.strokeStyle=C.warnBd;x.lineWidth=4;x.stroke();
+  x.textAlign='center';x.fillStyle=C.warnTx;x.font='bold 40px sans-serif';x.fillText('Missing Items Zroor Bta Dain',W/2,y+(MH-44)/2+14,X1-X0);
+  return cv}
+function pShare(){const o=D.po.find(x=>x.id===pid),nm='purchase-order-'+o.d+'.png';
+  drawOrder(o).toBlob(async blob=>{
+    try{const f=new File([blob],nm,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Purchase Order'});return}}catch(e){if(e&&e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;a.click();
+    toast('Photo save ho gayi. WhatsApp kholein aur 📎 → Gallery se photo bhej dein.')},'image/png')}
+function renderPu(){const app=$('#app'),b=$('#back');b.style.display='';$('#ttl').textContent='Purchase';
+  if(pscr==='new'){
+    app.innerHTML=`<div class="card"><label class="t">Date</label><input id="pdate" type="date" value="${esc(po.d)}"><label class="t">Supplier / Note (optional)</label><input id="pnote" placeholder="Supplier ka naam ya note" value="${esc(po.nt)}"></div>
+<div class="card"><b>Item add karein</b><input id="pi" style="margin-top:8px" placeholder="Item ka naam (search ya naya likhein)" autocomplete="off" oninput="psug()" onkeydown="if(event.key==='Enter'){event.preventDefault();$('#pq').focus()}"><div id="psg"></div><input id="pq" value="1" placeholder="Quantity (jaise 10 ya 2 box)" onkeydown="if(event.key==='Enter'){event.preventDefault();$('#pd').focus()}"><input id="pd" placeholder="Description (optional)" onkeydown="if(event.key==='Enter'){event.preventDefault();pAdd()}"><button class="p" onclick="pAdd()">OK ✓ (agla item)</button></div>
+<div class="card"><b>Order ke items</b><div id="pitems"></div></div><button class="p" style="margin-bottom:8px" onclick="pSave()">Order save karein</button><button class="p s" onclick="pscr=null;po=null;render()">Cancel</button>`;
+    drawPo();$('#pi').focus();return}
+  if(pscr==='view'){const o=D.po.find(x=>x.id===pid);if(!o){pscr=null;return renderPu()}
+    app.innerHTML=`<img src="${drawOrder(o).toDataURL('image/png')}" style="width:100%;border-radius:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.15)"><button class="p" style="background:#1fa855;margin-bottom:8px" onclick="pShare()">💬 WhatsApp par photo bhejein</button><button class="p" style="margin-bottom:8px" onclick="pEdit()">Edit</button><button class="p s" onclick="pDel()">Delete order</button>`;return}
+  app.innerHTML=`<button class="p" style="background:#d9730d" onclick="pNew()">+ Naya Purchase Order</button><p style="text-align:center;margin:10px 0"><a class="link" onclick="lv=true;render()">📋 Items (medicines) ki list manage karein</a></p>`
+    +(D.po.length?D.po.map(o=>`<div class="card row" onclick="pid='${o.id}';pscr='view';render()"><div><b>${esc(o.d)}</b><div class="mu">${o.items.length} items · ${esc(o.items.slice(0,3).map(x=>x.n).join(', '))}${o.items.length>3?'...':''}</div></div><span class="mu">›</span></div>`).join(''):'<p class="mu" style="text-align:center">Abhi koi order nahi.</p>')}
+
+function render(){
+  const app=$('#app'),b=$('#back');
+  if(!mode&&!lv){b.style.display='none';$('#ttl').textContent='Clinic App';app.innerHTML=homeHtml();return}
+  if(lv){b.style.display='';$('#ttl').textContent='Disease / Symptom / Medicine List';
+    const sec=(t,tt,L)=>`<div class="card"><b>${tt} (${L.length})</b><textarea id="b${t}" placeholder="Naam yahan likhein, har naam nayi line mein" style="margin-top:8px"></textarea><button class="p" onclick="addBulk('${t}')">+ Add karein</button>${L.map((x,i)=>`<div class="mrow"><span>${esc(x)}</span>${t==='m'?`<select class="ct" data-n="${esc(x)}" onchange="if(this.value)D.mc[this.dataset.n]=this.value;else delete D.mc[this.dataset.n];save()"><option value="">Category</option>${Object.keys(MT).map(c=>`<option${D.mc[x]===c?' selected':''}>${c}</option>`).join('')}</select>`:''}<button class="x" onclick="delName('${t}',${i})">✕</button></div>`).join('')}</div>`;
+    app.innerHTML=sec('d','Diseases',D.dl)+sec('s','Symptoms',D.sl)+sec('m','Medicines',D.ml);return}
+  if(mode==='pu')return renderPu();
+  if(!cur){
+    b.style.display='';$('#ttl').textContent='Patient Records';
+    let h=`<div class="card"><div class="mu">Total patients</div><div class="big">${D.p.length}</div></div><p style="text-align:center;margin:0 0 10px"><a class="link" onclick="lv=true;render()">📋 Disease / Symptom / Medicine ki list manage karein</a></p>`;
+    if(D.p.length&&(!D.lb||Date.now()-new Date(D.lb)>6048e5))h+=`<div class="card" style="border-color:var(--red)" onclick="$('#bk').click()">⚠ Backup 7 din se nahi liya. Tap karke backup lein.</div>`;
+    else if(D.lb)h+=`<div class="mu" style="margin:0 4px 10px">Aakhri backup: ${D.lb}</div>`;
+    if(fm==='pt')h+=ptForm();
+    h+=`<input id="q" placeholder="Search: naam / phone / bimari" oninput="showList()"><div id="list"></div><button class="p fab" onclick="fm=fm?null:'pt';ep=null;render()">${fm?'Cancel':'+ Naya Patient'}</button>`;
+    app.innerHTML=h;showList();if(fm==='pt')focusId('pn');
+  }else{
+    const p=D.p.find(x=>x.id===cur);if(!p){cur=null;return render()}
+    b.style.display='';$('#ttl').textContent=p.n;
+    let h=`<div class="card"><div class="big" style="font-size:22px">${esc(p.n)}</div><div class="mu">${p.a?'Age: '+esc(p.a):'Age nahi likhi'}${p.ph?' · '+esc(p.ph):''}</div></div>`;
+    if(fm==='pt')h+=ptForm(p);
+    else if(fm==='v')h+=vForm(ev?p.v.find(x=>x.id===ev):null);
+    else h+=`<button class="p" onclick="openV()">+ Nayi Prescription</button><br><br>`;
+    p.v.map((x,i)=>({x,i})).sort((a,b)=>b.x.d.localeCompare(a.x.d)||b.i-a.i).forEach(({x})=>{
+      const meds=(x.md||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const k=l.indexOf(' - '),n=k<0?l:l.slice(0,k),r=k<0?'':l.slice(k+3);return `<div class="rxm"><b>${esc(medFmt(n))}</b>${r?`<div class="mu">${esc(r)}</div>`:''}</div>`}).join('');
+      const sys=(x.sy||'').split(/\s*[,\n]\s*/).filter(Boolean).map(t=>`<div class="rxs">• ${esc(t)}</div>`).join('');
+      h+=`<div class="card rx"><div class="rxh"><span><b>${esc(p.n)}</b>${p.a?' &nbsp;·&nbsp; Age: '+esc(p.a):''}</span><span class="mu">${esc(x.d)}</span></div>`
+        +`<div class="rxb"><div class="rxl"><div class="rxd">${esc(x.dz||'—')}</div>${sys}</div><div class="rxr"><div class="rxsym">℞</div>${meds}</div></div>`
+        +(x.nt?`<div class="rxn"><div class="lb" style="margin:0 0 2px">Notes</div><div class="pre">${esc(x.nt)}</div></div>`:'')
+        +`<div class="rxf"><a class="link" onclick="editV('${x.id}')">Edit</a> &nbsp;·&nbsp; <a class="link" onclick="delV('${x.id}')">Delete</a></div></div>`});
+    h+=`<p style="text-align:center"><a class="link" onclick="fm='pt';ep=cur;render()">Patient ki info edit karein</a> &nbsp;·&nbsp; <a class="link" onclick="delP()">Patient delete</a></p>`;
+    app.innerHTML=h;if(fm==='v')focusId('vz');else if(fm==='pt')focusId('pn');
+  }
+}
+function showList(){
+  const q=($('#q')?.value||'').toLowerCase().trim();
+  const L=D.p.filter(p=>!q||p.n.toLowerCase().includes(q)||(p.ph||'').includes(q)||p.v.some(v=>(v.dz||'').toLowerCase().includes(q)))
+    .map(p=>({p,l:p.v.reduce((m,v)=>v.d>m?v.d:m,'')})).sort((a,b)=>b.l.localeCompare(a.l)||a.p.n.localeCompare(b.p.n));
+  $('#list').innerHTML=L.length?L.map(({p,l})=>`<div class="card row" onclick="cur='${p.id}';fm=null;render()"><div><b>${esc(p.n)}</b><div class="mu">${p.a?esc(p.a)+' · ':''}${p.v.length} visit${p.v.length==1?'':'s'}${l?' · '+l:''}</div></div><span class="mu">›</span></div>`).join(''):'<p class="mu" style="text-align:center">Koi patient nahi. Neeche se add karein.</p>';
+}
+function savePt(){const n=$('#pn').value.trim();if(!n)return alert('Naam likhein');
+  const a=$('#pa').value.trim(),ph=$('#pp').value.trim();
+  if(ep){const p=D.p.find(x=>x.id===ep);p.n=n;p.a=a;p.ph=ph}
+  else{const p={id:uid(),n,a,ph,v:[]};D.p.push(p);cur=p.id;fm='v';ev=null;mx=[];sx=[];ep=null;save();autoBk();return render()}
+  save();fm=null;ep=null;render()}
+function saveV(){if(addM(true)===false){toast('Pehle medicine ki category select karein');return}addSx($('#sq').value);const dz=$('#vz').value.trim(),sy=sx.join(', '),md=mx.join('\n'),nt=$('#vn').value.trim(),d=$('#vd').value||today();
+  if(!dz&&!md&&!sy)return alert('Kam az kam bimari, symptoms ya medicine likhein');
+  vcommit(dz);const p=D.p.find(x=>x.id===cur);
+  if(ev){Object.assign(p.v.find(x=>x.id===ev),{d,dz,sy,md,nt})}else p.v.push({id:uid(),d,dz,sy,md,nt});
+  save();autoBk();fm=null;ev=null;render()}
+function editV(id){openV(id)}
+function delV(id){if(!confirm('Ye prescription delete karein?'))return;autoBk();const p=D.p.find(x=>x.id===cur);p.v=p.v.filter(x=>x.id!==id);save();render()}
+function delP(){if(!confirm('Poora patient aur uska saara record delete karein?'))return;autoBk();D.p=D.p.filter(x=>x.id!==cur);save();cur=null;render()}
+$('#back').onclick=()=>{if(lv){lv=false;return render()}
+  if(mode==='pu'){if(pscr){pscr=null;pid=null;po=null}else mode=null;return render()}
+  if(cur||fm||ep||ev){cur=null;fm=null;ep=null;ev=null;return render()}
+  mode=null;render()};
+
+function dl(name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download=name;a.click()}
+function autoBk(){if(D.ab===today())return;D.ab=today();D.lb=today();save();try{dl('patients-auto-backup-'+today()+'.json')}catch(e){}}
+function menu(){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:150;display:flex;align-items:flex-end';
+  o.innerHTML='<div class="card" style="width:100%;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;padding:16px"><button class="p" id="m1" style="margin-bottom:8px">Backup file banayein</button><button class="p" id="m2" style="margin-bottom:8px;background:#2e7d32">Backup file se restore</button><button class="p s" id="m3">Band karein</button></div>';
+  document.body.appendChild(o);o.onclick=e=>{if(e.target===o)o.remove()};
+  $('#m1').onclick=()=>{o.remove();dl('patients-backup-'+today()+'.json');D.lb=today();save();if(!cur)render()};
+  $('#m2').onclick=()=>{o.remove();$('#imp').click()};$('#m3').onclick=()=>o.remove()}
+$('#bk').onclick=menu;
+$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!Array.isArray(j.p))throw 0;if(confirm('Maujooda data replace ho jayega. Jaari rakhein?')){D=j;D.dl=D.dl||[];D.ml=D.ml||[];D.sl=D.sl||[];D.po=D.po||[];D.mc=D.mc||{};seed();save();cur=null;fm=null;render()}}catch(x){alert('File sahi nahi hai')}};r.readAsText(f);e.target.value=''};
+
+const hp=p=>{let h=5381;for(const c of 'k'+p)h=(h*33^c.charCodeAt(0))>>>0;return h};
+function lock(){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px';o.innerHTML='<div style="font-size:42px">🔒</div><div class="big" style="font-size:20px">Patient Records</div><input id="pin" type="password" inputmode="numeric" placeholder="PIN likhein" style="max-width:240px;text-align:center"><button class="p" style="max-width:240px" id="ub">Unlock</button><div id="pe" style="color:var(--red)"></div>';document.body.appendChild(o);const go=()=>{if(hp($('#pin').value)===D.pin)o.remove();else{$('#pe').textContent='Galat PIN';$('#pin').value=''}};$('#ub').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')go()}}
+$('#lk').onclick=()=>{
+  if(D.pin){const o=prompt('Maujooda PIN likhein:');if(o===null)return;if(hp(o)!==D.pin)return alert('Galat PIN')}
+  const n=prompt(D.pin?'Naya PIN (khali chhorein to PIN hat jayega):':'Naya PIN set karein (kam az kam 4 digits):');
+  if(n===null)return;
+  if(n===''){delete D.pin;save();return alert('PIN hata diya')}
+  if(n.length<4)return alert('Kam az kam 4 digits');
+  D.pin=hp(n);save();alert('PIN set ho gaya')
+};
+seed();
+if(D.pin)lock();
+render();
+
+/* ================= VOICE COMMAND ================= */
+const VX={
+ DIS:'bimari bemari beemari bimary bumari bimar maraz disease diagnosis diagnose',
+ SYM:'alamat alamaat alamaten alamatein alaamat alaamaat ilamat alamath symptoms symptom simptoms',
+ MED:'dawai dawa dawaiyan dawayan dawaen davai dava dawae daway dwai medicine medicines medicin',
+ NOTE:'note notes hidayat hidayaat hadayat mashwara supplier vendor',
+ AGE:'umar umr umer umra age omar',
+ PH:'phone fone mobile contact number',
+ NAME:'naam nam name',
+ SAVE:'save mehfooz mahfooz safe sev',
+ ITEM:'item items aitam',
+ QTY:'quantity qty miqdar tadad quantiti',
+ NEW:'naya nayi naye nai new',
+ PAT:'patient patients mareez marez mariz marij',
+ RXW:'prescription prescriptions parchi parcha nuskha nuska rx',
+ PUR:'purchase order orders kharid khareed kharidari',
+ OPEN:'kholo kholen open dikhao dikhaen dekho dekhao',
+ BACK:'wapas wapis back peeche pichay',
+ HOME:'home shuru',
+ LIST:'list lists',
+ BKUP:'backup',
+ SRCH:'search dhoondo dhundo talash dhoonden',
+ NEXT:'agla agli next',
+ CANCEL:'cancel mansookh radd'
+};
+const VMAP=Object.create(null),VFZ=[];
+for(const k in VX)VX[k].split(' ').forEach(w=>{VMAP[w]=k});
+function vkey(s){return String(s).toLowerCase().replace(/[^a-z0-9]/g,'').replace(/ph/g,'f').replace(/ck/g,'k').replace(/x/g,'ks').replace(/q/g,'k').replace(/c(?!h)/g,'k').replace(/z/g,'s').replace(/w/g,'v').replace(/y/g,'i').replace(/ee|ea/g,'i').replace(/oo/g,'u').replace(/(.)\1+/g,'$1')}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[];for(let j=0;j<=n;j++)p[j]=j;for(let i=1;i<=m;i++){let c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function sim(a,b){const A=vkey(a),B=vkey(b);if(!A||!B)return 0;const na=(String(a).match(/\d+/g)||[]).join('-'),nb=(String(b).match(/\d+/g)||[]).join('-');if(na!==nb)return 0;return 1-lev(A,B)/Math.max(A.length,B.length)}
+for(const w in VMAP)if(w.length>=5)VFZ.push([vkey(w),VMAP[w]]);
+function kw(t){if(VMAP[t])return VMAP[t];if(t.length<5||/\d/.test(t))return null;const k=vkey(t);for(const [vk,key] of VFZ)if(Math.abs(vk.length-k.length)<=1&&lev(vk,k)<=1)return key;return null}
+const FILL=new Set('ka ki ke ko hai hain he ye yeh wo woh mein main likho likh karo kar kardo dein den please plz for do'.split(' '));
+const CONN=new Set('aur and or our ar'.split(' '));
+const MTY={tab:'Tablet',tabs:'Tablet',tablet:'Tablet',tablets:'Tablet',tap:'Tablet',syp:'Syrup',sip:'Syrup',syrup:'Syrup',syrups:'Syrup',sirap:'Syrup',cap:'Capsule',caps:'Capsule',capsule:'Capsule',capsules:'Capsule',cream:'Cream',sachet:'Sachet',sachets:'Sachet',sashay:'Sachet'};
+const NU=Object.create(null),NT=Object.create(null);
+'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ').forEach((w,i)=>NU[w]=i);
+'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ').forEach((w,i)=>NT[w]=(i+2)*10);
+function numAt(L,i){const t=L[i];if(t===undefined)return null;if(/^\d+$/.test(t))return{v:+t,n:1};if(t in NT){const u=L[i+1];if(u in NU&&NU[u]>0&&NU[u]<10)return{v:NT[t]+NU[u],n:2};return{v:NT[t],n:1}}if(t in NU)return{v:NU[t],n:1};return null}
+const AGEU=/^(saal|sal|year|years|yrs|yr|mahine|mahina|mah|month|months|din|day|days|hafta|hafte|week|weeks)$/;
+function ageAt(L,i){const n=numAt(L,i);if(!n)return null;const u=L[i+n.n];let s=String(n.v),used=n.n;if(u&&AGEU.test(u)){used++;if(/^(mah|month)/.test(u))s+=' months';else if(/^(din|day)/.test(u))s+=' days';else if(/^(haf|week)/.test(u))s+=' weeks'}return{s,used}}
+const title=(s,med)=>String(s).trim().split(/\s+/).filter(Boolean).map(w=>med&&w.length<=2&&/^[a-z]+$/i.test(w)?w.toUpperCase():w[0].toUpperCase()+w.slice(1).toLowerCase()).join(' ');
+const clean=T=>T.filter(t=>!FILL.has(t.toLowerCase()));
+
+function bestMatch(str,list,coreFn){let best=null,bs=0;list.forEach(it=>{const s=Math.max(sim(str,coreFn?coreFn(it):it),coreFn?0:0);if(s>bs){bs=s;best=it}});return{item:best,score:bs}}
+function greedy(T,list,coreFn){const out=[];let pos=0,pend=[];const flush=()=>{if(pend.length){out.push({name:title(pend.join(' ')),isNew:true});pend=[]}};
+  while(pos<T.length){const t=T[pos];if(CONN.has(t.toLowerCase())){flush();pos++;continue}
+    let hit=null;for(let n=Math.min(4,T.length-pos);n>=1;n--){const cand=T.slice(pos,pos+n).join(' ');const b=bestMatch(cand,list,coreFn);const th=(vkey(cand).length<5)?.95:.8;if(b.item&&b.score>=th){hit={item:b.item,n};break}}
+    if(hit){flush();out.push({name:hit.item,isNew:false});pos+=hit.n}else{pend.push(t);pos++}}
+  flush();return out}
+
+function medInfo(it){let m=it.match(/^(.*\S)\s+(tab|tabs|tablet|syp|syrup|cap|caps|capsule|cream|sachet)\.?$/i);if(m)return{core:m[1],cat:MTY[m[2].toLowerCase()]};
+  m=it.match(/^(tab|syp|cap|cream|sachet)\s+(.*)$/i);if(m)return{core:m[2],cat:MTY[m[1].toLowerCase()]};return{core:it,cat:D.mc[it]||null}}
+function medSplit(T){const out=[];let c=null;const prefix=T.length&&MTY[T[0].toLowerCase()];
+  for(const t of T){const ty=MTY[t.toLowerCase()];
+    if(ty){if(prefix){if(c&&c.name.length)out.push(c);c={type:ty,name:[]}}else{if(!c)c={type:null,name:[]};c.type=ty;out.push(c);c=null}}
+    else if(CONN.has(t.toLowerCase())){if(c&&c.name.length)out.push(c);c=null}
+    else{if(!c)c={type:null,name:[]};c.name.push(t)}}
+  if(c&&c.name.length)out.push(c);return out.filter(x=>x.name.length)}
+function medResolve(ph){const nm=ph.name.join(' ');let best=null,bs=0;
+  D.ml.forEach(it=>{const mi=medInfo(it);if(ph.type&&mi.cat&&mi.cat!==ph.type)return;let s=sim(nm,mi.core);if(ph.type&&mi.cat===ph.type)s+=.01;if(s>bs){bs=s;best=it}});
+  if(best&&bs>=.8){const mi=medInfo(best);if(ph.type&&!mi.cat){const f=MT[ph.type]+' '+best;return{fmt:f,isNew:false,name:best,cat:ph.type,setCat:true}}return{fmt:medFmt(best),isNew:false}}
+  const name=title(nm,true),fmt=ph.type?MT[ph.type]+' '+name:name;return{fmt,isNew:true,name,cat:ph.type}}
+function medsFrom(T){const res=[];medSplit(T).forEach(ph=>{
+  if(!ph.type&&ph.name.length>2){const mc=it=>medInfo(it).core;greedy(ph.name,D.ml,mc).forEach(g=>{if(g.isNew)res.push(medResolve({type:null,name:g.name.split(' ')}));else res.push({fmt:medFmt(g.name),isNew:false})})}
+  else res.push(medResolve(ph))});return res}
+
+function findPt(name){const S=name.trim().split(/\s+/);let c=[];
+  D.p.forEach(p=>{const P=p.n.trim().split(/\s+/);let tot=0,ok=true;S.forEach(s=>{let b=0;P.forEach(x=>{b=Math.max(b,sim(s,x))});if(b<.75)ok=false;tot+=b});if(ok)c.push({p,avg:tot/S.length,full:S.length>=P.length})});
+  if(!c.length)return null;const full=c.filter(x=>x.full);if(full.length){full.sort((a,b)=>b.avg-a.avg);return full[0].p}
+  return c.length===1?c[0].p:'amb'}
+
+function vParse(raw){
+  const toks=raw.replace(/[.,;:!?()"]/g,' ').split(/\s+/).filter(Boolean),L=toks.map(t=>t.toLowerCase());
+  let save=false;for(let k=Math.max(0,L.length-4);k<L.length;k++){if(kw(L[k])==='SAVE'){save=true;toks.length=k;L.length=k;break}}
+  const M=[];for(let i=0;i<L.length;i++){const k=kw(L[i]);if(!k)continue;
+    if(k==='AGE'){if(!numAt(L,i+1))continue}
+    else if(k==='PH'){if(!/^\d/.test(L[i+1]||'')||(M.length&&M[M.length-1].k==='PH'&&M[M.length-1].i===i-1))continue}
+    else if(k==='NAME'){if(i+1>=L.length)continue}
+    else if(!['DIS','SYM','MED','NOTE','ITEM','QTY'].includes(k))continue;
+    M.push({i,k})}
+  const P={save,toks,L,M,seg:{},flags:{},lead:[]};
+  const first=M.length?M[0].i:L.length;P.lead=toks.slice(0,first);
+  M.forEach((m,j)=>{const end=m.k==='NOTE'?L.length:(M[j+1]?M[j+1].i:L.length);P.seg[m.k]=(P.seg[m.k]||[]).concat(m.k==='NOTE'&&P.seg[m.k]?[]:toks.slice(m.i+1,end))});
+  // control words in lead
+  const lead=[];P.lead.forEach(t=>{const k=VMAP[t.toLowerCase()];if(k&&['NEW','PAT','RXW','PUR','OPEN','BACK','HOME','LIST','BKUP','SRCH','NEXT','CANCEL'].includes(k)){P.flags[k]=1}else lead.push(t)});
+  // age pattern in lead
+  const ll=lead.map(t=>t.toLowerCase());for(let i=0;i<ll.length;i++){const a=ageAt(ll,i);if(a&&a.used>(numAt(ll,i).n)){P.age=a.s;lead.splice(i,a.used);ll.splice(i,a.used);break}}
+  if(P.seg.AGE){const a=ageAt(P.seg.AGE.map(x=>x.toLowerCase()),0);if(a)P.age=a.s}
+  if(P.seg.PH)P.ph=P.seg.PH.join('').replace(/\D/g,'');
+  const nm=P.seg.NAME?clean(P.seg.NAME):clean(lead);P.name=nm.join(' ').trim();
+  P.mark=k=>M.some(m=>m.k===k);
+  return P}
+
+let vnew={d:{},s:{},m:{}};
+function vcommit(dz){const add=(Lst,n)=>{if(n&&!Lst.some(x=>x.toLowerCase()===n.toLowerCase())){Lst.push(n);Lst.sort((a,b)=>a.localeCompare(b))}};
+  if(dz&&vnew.d[dz.toLowerCase()])add(D.dl,dz);
+  sx.forEach(s=>{if(vnew.s[s.toLowerCase()])add(D.sl,s)});
+  mx.forEach(m=>{const o=vnew.m[m];if(o){add(D.ml,o.name);if(o.cat)D.mc[o.name]=o.cat}});
+  vnew={d:{},s:{},m:{}}}
+
+function vRx(P){const out=[];let p=null;
+  if(P.name){const r=findPt(P.name);if(r==='amb')return['⚠ "'+P.name+'" naam ke kai patients hain. Poora naam bolein.'];p=r;
+    if(!p){p={id:uid(),n:title(P.name),a:P.age||'',ph:P.ph||'',v:[]};D.p.push(p);save();out.push('👤 Naya patient: '+p.n+(p.a?' · '+p.a:''))}
+    else{if(P.age&&!p.a)p.a=P.age;if(P.ph&&!p.ph)p.ph=P.ph;save();out.push('👤 '+p.n+(p.a?' · '+p.a:''))}}
+  else if(cur){p=D.p.find(x=>x.id===cur)}
+  if(!p)return['⚠ Patient ka naam bolein. Jaise: "Ahmed Raza umar 35 bimari fever alamat headache dawai tab Panadol"'];
+  const merge=fm==='v'&&cur===p.id;cur=p.id;mode='rx';lv=false;
+  if(!merge){fm=null;ep=null;ev=null;vnew={d:{},s:{},m:{}};openV()}
+  const S=P.seg;
+  if(S.DIS){const T=clean(S.DIS),ph=T.join(' ');if(ph){const b=bestMatch(ph,D.dl);let dz;if(b.item&&b.score>=.8)dz=b.item;else{dz=title(ph);vnew.d[dz.toLowerCase()]=1}
+    $('#vz').value=dz;out.push('🩺 '+dz+(b.score>=.8?'':' (naya)'))}}
+  if(S.SYM){const T=clean(S.SYM),g=greedy(T,D.sl),names=[];g.forEach(x=>{if(!sx.some(y=>y.toLowerCase()===x.name.toLowerCase()))sx.push(x.name);if(x.isNew)vnew.s[x.name.toLowerCase()]=1;names.push(x.name+(x.isNew?' (naya)':''))});drawS();if(names.length)out.push('Symptoms: '+names.join(', '))}
+  if(S.MED){const T=clean(S.MED),r=medsFrom(T),names=[];r.forEach(x=>{if(!mx.some(y=>y.toLowerCase()===x.fmt.toLowerCase()))mx.push(x.fmt);if((x.isNew||x.setCat)&&x.name)vnew.m[x.fmt]={name:x.name,cat:x.cat};names.push(x.fmt+(x.isNew?' (naya)':''))});drawM();if(names.length)out.push('💊 '+names.join(', '))}
+  if(S.NOTE){const nt=S.NOTE.join(' ').trim();if(nt){const e=$('#vn');e.value=e.value?e.value+'\n'+nt:nt;out.push('📝 '+nt)}}
+  ['#dsug','#ssug','#msug'].forEach(s=>{const e=$(s);if(e)e.innerHTML=''});
+  if(P.save){const n0=D.p.find(x=>x.id===p.id).v.length;saveV();const p2=D.p.find(x=>x.id===p.id);if(p2&&p2.v.length>n0||ev===null&&fm===null)out.push('✅ Prescription save ho gayi')}
+  else out.push('👉 Check karke "save karo" bolein ya Save dabayein');
+  return out}
+
+function qtyText(T){const L=T.map(t=>t.toLowerCase()),o=[];for(let i=0;i<T.length;i++){const n=numAt(L,i);if(n){o.push(n.v);i+=n.n-1}else o.push(T[i])}return o.join(' ').trim()}
+const QU=/^(box|boxes|dabba|dabbe|dibba|pcs|piece|pieces|packet|packets|pack|strip|strips|bottle|bottles|botal|carton|cartons|dozen|darjan)$/;
+function vPu(P){const out=[];
+  if(!(mode==='pu'&&pscr==='new')){mode='pu';lv=false;cur=null;fm=null;pNew()}
+  const T0=P.toks,L0=P.L;let end=T0.length,note=null;
+  const ni=P.M.find(m=>m.k==='NOTE');if(ni){end=ni.i;note=T0.slice(ni.i+1).join(' ').trim()}
+  const items=[];let c={n:[],q:[],inq:false};const push=()=>{if(c.n.length||c.q.length)items.push(c);c={n:[],q:[],inq:false}};
+  for(let i=0;i<end;i++){const l=L0[i],k=VMAP[l]||kw(l);
+    if(k==='ITEM'||k==='NEXT'||CONN.has(l)){push();continue}
+    if(k==='QTY'){c.inq=true;continue}
+    if(['NEW','PUR','PAT','RXW','FILL'].includes(k)||FILL.has(l))continue;
+    (c.inq?c.q:c.n).push(T0[i])}
+  push();
+  const names=[],pm=it=>Math.max(sim(it.n,it.n),0);
+  items.forEach(it=>{let nm=it.n,q=it.q.length?qtyText(it.q):'';
+    const cand=s=>{let b=null,bs=0;D.ml.forEach(x=>{const sc=Math.max(sim(s,x),sim(s,medFmt(x)));if(sc>bs){bs=sc;b=x}});return{b,bs}};
+    if(!q){const w=cand(nm.join(' '));
+      if(w.b&&w.bs>=.85){nm=[w.b];q='1'}
+      else{const Lw=nm.map(t=>t.toLowerCase());let i=nm.length-1;
+        if(i>=0&&QU.test(Lw[i])&&i>=1&&numAt(Lw,i-1)&&/^\d+$/.test(Lw[i-1]))i--;
+        if(i>=1&&/^\d+$/.test(Lw[i])||(i>=1&&numAt(Lw,i)&&!/^\d+$/.test(Lw[i]))){q=qtyText(nm.slice(i));nm=nm.slice(0,i)}else q='1'}}
+    const name0=nm.join(' ').trim();if(!name0)return;
+    const m=cand(name0),name=(m.b&&m.bs>=.8)?m.b:title(name0,true);
+    po.items.push({n:name,q:q||'1',d:''});names.push(name+' × '+(q||'1')+((m.b&&m.bs>=.8)?'':' (naya)'))});
+  drawPo();
+  if(names.length)out.push('🛒 '+names.join(' · '));
+  if(note){$('#pnote').value=note;out.push('📝 '+note)}
+  if(P.save){if(po.items.length){pSave();out.push('✅ Order save ho gaya')}else out.push('⚠ Koi item nahi mila')}
+  else out.push('👉 Check karke "save karo" bolein');
+  return out}
+
+function vNav(P){const F=P.flags,out=[];
+  if(F.BACK||F.CANCEL){$('#back').click();return['↩ Wapas']}
+  if(F.HOME){mode=null;cur=null;fm=null;lv=false;pscr=null;render();return['🏠 Home']}
+  if(F.LIST){mode=mode||'rx';lv=true;render();return['📋 List']}
+  if(F.BKUP){$('#bk').click();return['Backup menu khul gaya']}
+  if(P.save&&!P.name&&!Object.keys(F).length){
+    if(fm==='v'){saveV();return['✅ Save']}if(mode==='pu'&&pscr==='new'){pSave();return['✅ Save']}if(fm==='pt'){savePt();return['✅ Save']}return['⚠ Abhi koi form khula nahi']}
+  if(F.PUR){mode='pu';lv=false;cur=null;fm=null;pscr=null;if(F.NEW)pNew();else render();return[F.NEW?'🛒 Naya order':'🛒 Purchase']}
+  if(F.NEW&&F.PAT||F.NEW&&P.name){
+    if(!P.name){mode='rx';cur=null;lv=false;fm='pt';ep=null;render();return['👤 Naya patient: naam likhein']}
+    return vRx(P)}
+  if(F.SRCH&&P.name){mode='rx';cur=null;fm=null;lv=false;render();const q=$('#q');if(q){q.value=P.name;showList()}return['🔍 '+P.name]}
+  if(P.name&&(F.OPEN||F.PAT)){const r=findPt(P.name);if(r==='amb')return['⚠ Kai patients milte hain. Poora naam bolein.'];
+    if(!r)return['⚠ "'+P.name+'" naam ka patient nahi mila. Naya banane ke liye bolein: naya patient '+P.name];
+    mode='rx';cur=r.id;fm=null;lv=false;render();return['👤 '+r.n+' khul gaya']}
+  if(F.RXW){mode='rx';cur=null;fm=null;lv=false;render();return['🩺 Prescription Record']}
+  return null}
+
+function vRun(raw){const P=vParse(raw);let out=null;
+  const hasDMS=P.mark('DIS')||P.mark('SYM')||P.mark('MED');
+  const pur=P.flags.PUR||P.mark('ITEM')||P.mark('QTY');
+  if(pur&&!hasDMS&&(P.mark('ITEM')||P.mark('QTY')||P.toks.length>1||mode==='pu'))out=vPu(P);
+  else if(!pur&&mode==='pu'&&pscr==='new'&&!hasDMS&&!P.mark('NOTE')&&!Object.keys(P.flags).filter(k=>k!=='NEW').length&&P.toks.length)out=vPu(P);
+  else if(hasDMS||(P.mark('NOTE')&&!pur&&(P.name||cur||fm==='v')))out=vRx(P);
+  else out=vNav(P);
+  if(!out)out=['🤔 Samajh nahi aaya. Dobara bolein.'];
+  return out}
+
+/* ---- UI ---- */
+(function(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const st=document.createElement('style');st.textContent='#vmic{position:fixed;right:14px;bottom:84px;width:58px;height:58px;border-radius:50%;background:#c62828;color:#fff;border:0;font-size:26px;box-shadow:0 3px 12px rgba(0,0,0,.3);z-index:120}#vmic.on{animation:vp 1s infinite}#vmic.hf{background:#1b8a3a}@keyframes vp{0%{box-shadow:0 0 0 0 rgba(198,40,40,.6)}100%{box-shadow:0 0 0 18px rgba(198,40,40,0)}}#vmic.hf.on{animation:vg 1.4s infinite}@keyframes vg{0%{box-shadow:0 0 0 0 rgba(27,138,58,.6)}100%{box-shadow:0 0 0 18px rgba(27,138,58,0)}}#vpan{position:fixed;left:12px;right:12px;bottom:152px;max-width:616px;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;z-index:121;box-shadow:0 4px 18px rgba(0,0,0,.25);max-height:58vh;overflow:auto;display:none}#vpan .vt{font-size:17px;font-weight:600;margin:4px 0}#vpan .vo div{padding:3px 0}#vpan button.p{padding:9px;font-size:15px}';
+  document.head.appendChild(st);
+  const b=document.createElement('button');b.id='vmic';b.textContent='🎤';b.setAttribute('aria-label','Voice command');document.body.appendChild(b);
+  const pan=document.createElement('div');pan.id='vpan';document.body.appendChild(pan);
+  const get=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  const WAKE=['clinic','clinik','kilnik','doctor','daktar','assistant','siri','sirri','seri'].map(vkey);
+  const isWake=t=>{const k=vkey(t);return k.length>=3&&WAKE.some(w=>w===k||(w.length>=5&&k.length>=5&&lev(w,k)<=1))};
+  let hf=false,wakeOn=get('rx_wk','1')==='1',rec=null,on=false,hideT=null,armed=0,lastTxt='',lastAt=0,wl=null,gen=0,last=null;
+  const lang=()=>get('rx_vl','en-IN');
+  function beep(n){try{const A=new(window.AudioContext||window.webkitAudioContext)();const o=A.createOscillator(),g=A.createGain();o.connect(g);g.connect(A.destination);o.frequency.value=n===2?660:880;g.gain.value=.08;o.start();o.stop(A.currentTime+.12);setTimeout(()=>A.close(),300)}catch(e){}}
+  const HELP='<div class="mu" style="margin-top:8px">Misaal: <i>"Ahmed Raza umar 35 bimari fever alamat headache dizziness dawai tab Panadol syp Calamox DS note aaram karein save karo"</i><br>Purchase: <i>"purchase order item Panadol Tab quantity 10 item Novidat 500 quantity 2 save karo"</i><br>Commands: wapas · home · naya patient · Ahmed Raza kholo · list · backup · save karo</div>';
+  function show(h,keepHelp){pan.innerHTML=h+'<div class="mu" id="vps" style="margin-top:8px"></div><button class="p" id="vpm" style="background:#6a4bc2;margin-top:6px">🔓 Mic permission dein</button><div style="margin-top:8px"><button class="p" id="vhf" style="background:'+(hf?'#c62828':'#1b8a3a')+'">'+(hf?'⏹ Hands-free band karein':'🎧 Hands-free (Siri jaisa) ON karein')+'</button></div>'
+    +'<label class="mu" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="vwk" style="width:auto;margin:0"'+(wakeOn?' checked':'')+'> Hands-free mein pehle "Clinic" (ya Doctor / Siri) bolna zaroori</label>'
+    +'<div style="margin-top:8px;display:flex;gap:8px;align-items:center"><select id="vl" class="ct" style="max-width:120px"><option value="en-IN">English (IN)</option><option value="en-PK">English (PK)</option><option value="en-US">English (US)</option></select><span style="flex:1"></span><a class="link" id="vx">Band karein</a></div>';
+    pan.style.display='block';
+    pan.querySelector('#vl').value=lang();pan.querySelector('#vl').onchange=e=>put('rx_vl',e.target.value);
+    pan.querySelector('#vwk').onchange=e=>{wakeOn=e.target.checked;put('rx_wk',wakeOn?'1':'0')};
+    pan.querySelector('#vx').onclick=()=>{pan.style.display='none'};
+    pan.querySelector('#vhf').onclick=()=>{hf?stopAll():startHF()};pan.querySelector('#vpm').onclick=askPerm;permState()}
+  async function permState(){const el=pan.querySelector('#vps');if(!el)return;let t='Mic status: pata nahi (permission abhi maangi nahi)';
+    try{if(navigator.permissions&&navigator.permissions.query){const r=await navigator.permissions.query({name:'microphone'});t=r.state==='granted'?'Mic status: ✅ allow hai':r.state==='denied'?'Mic status: ❌ block hai':'Mic status: ❔ abhi permission nahi di';r.onchange=()=>permState()}}catch(e){}
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)t='Mic status: ❌ is page par permission maangi hi nahi ja sakti (https chahiye)';
+    const e2=pan.querySelector('#vps');if(e2)e2.textContent=t}
+  async function askPerm(){
+    if(!SR){show('<div class="vt">⚠ Voice support nahi</div><div>'+problem()+'</div>');return}
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){show('<div class="vt">⚠ Permission nahi maangi ja sakti</div><div>'+problem()+'</div>');return}
+    show('<div class="vt">🔓 Browser permission maang raha hai…</div><div class="mu">Jo "Allow / Microphone" ka popup aaye us mein <b>Allow</b> dabayein.</div>');
+    try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());beep(1);show('<div class="vt">✅ Permission mil gayi</div><div>Ab 🎤 dabayein aur bolein.</div>')}
+    catch(e){const n=e&&e.name;show('<div class="vt">⚠ '+(n==='NotFoundError'?'Mic nahi mila':'Permission nahi mili')+'</div><div>'+(n==='NotFoundError'?'Phone ka mic detect nahi hua.':esc(STEPS))+'</div>')}}
+  function setUI(){b.classList.toggle('on',on);b.classList.toggle('hf',hf);b.textContent=hf?'🎧':'🎤'}
+  const STEPS='Chrome mein address bar ke 🔒 / ⓘ par tap → Permissions → Microphone → Allow karein (address bar na ho to Chrome ⋮ menu → Settings → Site settings → Microphone). Phir Android Settings → Apps → Chrome → Permissions → Microphone → "Allow only while using the app".';
+  const ERR={'not-allowed':'Mic ki permission block hai. '+STEPS,'service-not-allowed':'Mic / voice service allow nahi hai. Browser settings mein Microphone allow karein.','network':'Internet nahi hai ya Google voice service tak nahi pahunch raha. Voice ke liye internet zaroori hai.','audio-capture':'Mic nahi mila ya kisi aur app ne mic le rakha hai.','language-not-supported':'Ye language support nahi. Neeche se English (IN) chunein.'};
+  function problem(){if(!SR)return 'Is browser mein voice support nahi hai. Android par <b>Chrome</b> kholein (Samsung Internet, Firefox ya kisi app ke andar ka browser kaam nahi karta).';
+    if(window.isSecureContext===false||location.protocol==='http:'&&location.hostname!=='localhost')return 'Browser mic ko is tarah khuli hui file par block karta hai. Voice ke liye ye file <b>https link</b> par honi chahiye (free: GitHub Pages ya Netlify). Seedhi phone se file kholne par mic kaam nahi karta.';
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return 'Is page par browser mic ka permission maangta hi nahi (page secure nahi hai). Is ka hal sirf ye hai ke file <b>https link</b> par rakhi jaye (GitHub Pages / Netlify, free). Pehle app mein Backup le lein, phir naye link par Restore kar dein.';return null}
+  async function micOK(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return true;try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());await new Promise(r=>setTimeout(r,200));return true}catch(e){return e&&e.name==='NotFoundError'?'audio-capture':'not-allowed'}}
+  function execute(txt){let out;try{out=vRun(txt)}catch(ex){out=['⚠ Error: '+ex.message]}beep(1);
+    show('<div class="mu">Aap ne kaha:</div><div class="vt">'+esc(txt)+'</div><div class="vo">'+out.map(x=>'<div>'+esc(x)+'</div>').join('')+'</div>'+(hf?'<div class="mu" style="margin-top:6px">🎧 Hands-free ON'+(wakeOn?' — agli command se pehle "Clinic" bolein':'')+'</div>':''));
+    clearTimeout(hideT);if(!hf)hideT=setTimeout(()=>{if(!on)pan.style.display='none'},20000)}
+  function handle(txt){txt=txt.trim();if(!txt)return;const now=Date.now();if(txt===lastTxt&&now-lastAt<4000)return;lastTxt=txt;lastAt=now;
+    if(hf&&wakeOn){const tk=txt.split(/\s+/);let idx=-1;for(let i=0;i<Math.min(3,tk.length);i++)if(isWake(tk[i])){idx=i;break}
+      if(idx>=0){txt=tk.slice(idx+1).join(' ').trim();armed=now+12000;if(!txt){beep(2);show('<div class="vt">🎧 Ji, boliye…</div>');return}}
+      else if(now<armed){}else return}
+    armed=0;execute(txt)}
+  async function listen(){
+    const pr=problem();if(pr){hf=false;setUI();show('<div class="vt">⚠ Voice abhi nahi chal sakti</div><div>'+pr+'</div>');return}
+    const m=await micOK();if(m!==true){hf=false;setUI();show('<div class="vt">⚠ '+esc(ERR[m])+'</div>');return}
+    const my=++gen;const r=new SR();rec=r;r.lang=lang();r.interimResults=true;r.continuous=hf;r.maxAlternatives=1;
+    let fin='',tmp='',err='',got=false;
+    r.onstart=()=>{on=true;setUI();if(!hf)show('<div class="vt">🎤 Sun raha hoon… bolein</div><div class="mu" id="vtr"></div>'+HELP);else if(!last)show('<div class="vt">🎧 Hands-free ON</div><div class="mu" id="vtr">'+(wakeOn?'"Clinic" bol kar command dein, jaise: Clinic, Ahmed Raza umar 35 bimari fever …':'Seedhi command bolein.')+'</div>')};
+    r.onresult=e=>{got=true;let interim='';
+      if(hf){for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal){last=t;handle(t)}else interim+=t}
+        const el=pan.querySelector('#vtr');if(el&&interim)el.textContent=interim}
+      else{fin='';tmp='';for(let i=0;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t+' ';else tmp+=t+' '}const el=pan.querySelector('#vtr');if(el)el.textContent=(fin+tmp).trim()}};
+    r.onerror=e=>{err=e.error};
+    r.onend=()=>{on=false;if(my!==gen){setUI();return}
+      if(hf){if(err&&ERR[err]){hf=false;setUI();relWake();show('<div class="vt">⚠ '+esc(ERR[err])+'</div>');return}setUI();setTimeout(()=>{if(hf&&my===gen)listen()},err==='no-speech'?100:350);return}
+      setUI();const txt=(fin+tmp).trim();
+      if(!txt){show('<div class="vt">⚠ '+esc(ERR[err]||(err==='no-speech'||!err?'Awaaz nahi aayi. Dobara 🎤 dabayein aur bolein.':'Awaaz nahi suni ('+err+'). Dobara try karein.'))+'</div>');return}
+      execute(txt)};
+    try{r.start()}catch(ex){hf=false;setUI();show('<div class="vt">Mic start nahi hua: '+esc(ex.message||'')+'</div>')}}
+  async function wake(){try{if(navigator.wakeLock&&!wl)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+  function relWake(){try{wl&&wl.release();wl=null}catch(e){}}
+  document.addEventListener('visibilitychange',()=>{if(hf&&document.visibilityState==='visible')wake()});
+  function stopAll(){hf=false;gen++;try{rec&&rec.stop()}catch(e){}on=false;setUI();relWake();show('<div class="vt">Hands-free band</div>')}
+  function startHF(){gen++;try{rec&&rec.abort()}catch(e){}hf=true;last=null;armed=0;setUI();wake();listen()}
+  b.onclick=()=>{if(hf){stopAll();return}
+    if(on){try{rec.stop()}catch(e){}return}
+    clearTimeout(hideT);listen()};
+})();
+</script>
+</body>
+</html>
